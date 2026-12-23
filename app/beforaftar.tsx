@@ -31,8 +31,7 @@ const TEXT = {
 
 export default function BeforeAfterSlider({ before = "/img/Befor.jpeg", after = "/img/Aftar.jpeg", lang = "ar" }) {
   const [pos, setPos] = useState(50);
-  const t = TEXT[lang] || TEXT.ar;
-
+const t = TEXT[(lang as keyof typeof TEXT)] || TEXT.ar;
   const [tab, setTab] = useState(0);
   const [, heading, body] = t.tabs[tab];
 
