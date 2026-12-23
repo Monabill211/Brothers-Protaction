@@ -6,9 +6,36 @@ import AttachEmailIcon from "@mui/icons-material/AttachEmail";
 import AddLocationAltIcon from "@mui/icons-material/AddLocationAlt";
 import SendIcon from "@mui/icons-material/Send";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import { useSiteText } from "./translations";
 
 export default function Booking() {
+  const { dir, t } = useSiteText();
+  const [contactOpen, setContactOpen] = useState(false);
+  const contactTriggerRef = useRef<HTMLButtonElement>(null);
+  const contactCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!contactOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    contactCloseRef.current?.focus();
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeContactPanel();
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [contactOpen]);
+
+  function closeContactPanel() {
+    setContactOpen(false);
+    window.requestAnimationFrame(() => contactTriggerRef.current?.focus());
+  }
+
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -226,57 +253,60 @@ export default function Booking() {
             </p>
           </motion.div>
 
-          {/* Contact Cards */}
-          {[
-            { title: "رقم الهاتف", value: "01003397852", icon: <CallIcon />, link: "tel:+201003397852" },
-            { title: "واتساب", value: "01003397852", icon: <WhatsAppIcon />, link: "https://wa.me/201003397852" },
-            { title: "البريد الإلكتروني", value: "info@brothersprotection.com", icon: <AttachEmailIcon />, link: "mailto:info@brothersprotection.com" },
-            { title: "فرع الشيخ زايد", value: "الشيخ زايد - محور جمال عبد الناصر - ممشي Square One", icon: <AddLocationAltIcon />, link: "https://maps.app.goo.gl/YtUA9sgrZxYNLtd98?g_st=ic" },
-            { title: "فرع المهندسين", value: "٦ خان يونس متفرع من شارع شهاب، الجيزة", icon: <AddLocationAltIcon />, link: "https://www.google.com/maps?q=Brothers+Protection%D8%8C+%D9%A6+%D8%AE%D8%A7%D9%86+%D9%8A%D9%88%D9%86%D8%B3+%D9%85%D8%AA%D9%81%D8%B1%D8%B9+%D9%85%D9%86+%D8%B4%D8%A7%D8%B1%D8%B9%D8%8C+%D8%B4%D9%87%D8%A7%D8%A8&ftid=0x14584100284a500f:0x72ec79e9e0de3082&entry=gps&shh=CAE&lucs=,94297699,94231188,94280568,47071704,94218641,94282134,100799877,94286869&g_ep=CAISEjI2LjIxLjEuOTE3Mzg1NDY3MBgAIIgnKkksOTQyOTc2OTksOTQyMzExODgsOTQyODA1NjgsNDcwNzE3MDQsOTQyMTg2NDEsOTQyODIxMzQsMTAwNzk5ODc3LDk0Mjg2ODY5QgJFRw%3D%3D&skid=ffba94ec-0d91-440f-b1b4-e1cffb194a33&g_st=ic" },
-            { title: "فرع التجمع الخامس",
-               value: "التجمع الخامس - التسعين الشمالي - مول اللوتس ٣",
-                icon: <AddLocationAltIcon />, link: "https://www.google.com/maps/search/Codill%20East%20Mall/@30.030609130859375,31.505521774291992,17z?hl=en" },
-          ].map((item, i) => (
-            <motion.a
-              key={i}
-              href={item.link}
-              initial={{ opacity: 0, y: 50 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: i * 0.1 }}
-              viewport={{ once: true }}
-              style={{ textDecoration: "none" }}
-            >
-              <motion.div
-                whileHover={{ x: -4 }}
-                style={{
-                  display: "flex", justifyContent: "space-between", alignItems: "center",
-                  gap: "16px", padding: "20px", borderRadius: "24px",
-                  background: "#fff", border: "1.5px solid #f3f4f6",
-                  boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
-                  transition: "border-color 0.2s",
-                }}
-              >
-                <div style={{ textAlign: "right" }}>
-                  <h3 style={{ color: "#9ca3af", fontSize: "0.78rem", marginBottom: "5px", fontWeight: 600 }}>
-                    {item.title}
-                  </h3>
-                  <p style={{ fontWeight: 700, fontSize: "0.88rem", color: "#111" }}>
-                    {item.value}
-                  </p>
-                </div>
-                <div style={{
-                  width: "52px", height: "52px", borderRadius: "16px",
-                  background: "linear-gradient(135deg,rgba(220,38,38,0.1),rgba(249,115,22,0.1))",
-                  color: "#DC2626", display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: "28px", flexShrink: 0,
-                }}>
-                  {item.icon}
-                </div>
-              </motion.div>
-            </motion.a>
-          ))}
+          <button
+            ref={contactTriggerRef}
+            type="button"
+            className="contact-panel-trigger"
+            onClick={() => setContactOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={contactOpen}
+          >
+            {t.contactButton}
+          </button>
         </motion.div>
       </div>
+      {contactOpen && (
+        <div
+          className="contact-panel-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeContactPanel();
+          }}
+        >
+          <section className="contact-panel" role="dialog" aria-modal="true" aria-labelledby="contact-panel-title" dir={dir}>
+            <div className="contact-panel-heading">
+              <h2 id="contact-panel-title">{t.contactTitle}</h2>
+              <button ref={contactCloseRef} type="button" className="contact-panel-close" onClick={closeContactPanel} aria-label={t.close}>
+                <CloseIcon />
+              </button>
+            </div>
+            <div className="contact-panel-list">
+              <a href="tel:+201003397852"><CallIcon /><span><strong>{t.phone}</strong><bdi>01003397852</bdi></span></a>
+              <a href="https://wa.me/201003397852" target="_blank" rel="noopener noreferrer"><WhatsAppIcon /><span><strong>{t.whatsapp}</strong><bdi>01003397852</bdi></span></a>
+              <a href="mailto:info@brothersprotection.com"><AttachEmailIcon /><span><strong>{t.email}</strong><bdi>info@brothersprotection.com</bdi></span></a>
+              <a href="https://maps.app.goo.gl/YtUA9sgrZxYNLtd98?g_st=ic" target="_blank" rel="noopener noreferrer"><AddLocationAltIcon /><span><strong>{t.zayedBranch}</strong><span>{t.zayedAddress}</span></span></a>
+              <a href="https://www.google.com/maps?q=Brothers+Protection%D8%8C+%D9%A6+%D8%AE%D8%A7%D9%86+%D9%8A%D9%88%D9%86%D8%B3+%D9%85%D8%AA%D9%81%D8%B1%D8%B9+%D9%85%D9%86+%D8%B4%D8%A7%D8%B1%D8%B9%D8%8C+%D8%B4%D9%87%D8%A7%D8%A8&ftid=0x14584100284a500f:0x72ec79e9e0de3082&entry=gps&shh=CAE&lucs=,94297699,94231188,94280568,47071704,94218641,94282134,100799877,94286869&g_ep=CAISEjI2LjIxLjEuOTE3Mzg1NDY3MBgAIIgnKkksOTQyOTc2OTksOTQyMzExODgsOTQyODA1NjgsNDcwNzE3MDQsOTQyMTg2NDEsOTQyODIxMzQsMTAwNzk5ODc3LDk0Mjg2ODY5QgJFRw%3D%3D&skid=ffba94ec-0d91-440f-b1b4-e1cffb194a33&g_st=ic" target="_blank" rel="noopener noreferrer"><AddLocationAltIcon /><span><strong>{t.mohandessinBranch}</strong><span>{t.mohandessinAddress}</span></span></a>
+              <a href="https://www.google.com/maps/search/Codill%20East%20Mall/@30.030609130859375,31.505521774291992,17z?hl=en" target="_blank" rel="noopener noreferrer"><AddLocationAltIcon /><span><strong>{t.fifthBranch}</strong><span>{t.fifthAddress}</span></span></a>
+            </div>
+          </section>
+        </div>
+      )}
+      <style jsx>{`
+        .contact-panel-trigger { width: 100%; min-height: 48px; border: 0; border-radius: 16px; padding: 12px 20px; background: #dc2626; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+        .contact-panel-trigger:hover { background: #b91c1c; }
+        .contact-panel-trigger:focus-visible, .contact-panel-close:focus-visible, .contact-panel-list a:focus-visible { outline: 3px solid #dc2626; outline-offset: 3px; }
+        .contact-panel-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(17,24,39,.48); }
+        .contact-panel { width: min(560px, 100%); max-height: min(82vh, 760px); overflow: auto; border: 1px solid #e5e7eb; border-radius: 24px; padding: 24px; background: #fff; color: #111827; box-shadow: 0 24px 80px rgba(17,24,39,.2); }
+        .contact-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+        .contact-panel-heading h2 { margin: 0; font-size: clamp(19px, 4vw, 24px); font-weight: 900; }
+        .contact-panel-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid #e5e7eb; border-radius: 50%; background: #fff; color: #111827; cursor: pointer; }
+        .contact-panel-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .contact-panel-list a { min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 14px; color: #111827; text-decoration: none; overflow-wrap: anywhere; }
+        .contact-panel-list a > :global(svg) { flex: 0 0 22px; color: #dc2626; }
+        .contact-panel-list a > span { min-width: 0; display: grid; gap: 4px; color: #4b5563; font-size: 13px; line-height: 1.6; }
+        .contact-panel-list strong { color: #111827; font-size: 13px; }
+        @media (max-width: 640px) { .contact-panel-backdrop { align-items: end; padding: 0; } .contact-panel { width: 100%; max-height: 88dvh; border-radius: 24px 24px 0 0; padding: 22px 16px calc(20px + env(safe-area-inset-bottom, 0px)); } .contact-panel-list { grid-template-columns: 1fr; max-height: calc(88dvh - 88px); overflow-y: auto; padding: 2px 3px; } }
+      `}</style>
     </motion.section>
   );
 }
