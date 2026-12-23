@@ -32,12 +32,13 @@ function addFilm(
   min: number,
   length: number,
   reverse: boolean
-) {  const old = mesh.material;
-  if (Array.isArray(old) || !old.isMeshStandardMaterial || old.transparent) return;
+) {
+  const old = mesh.material;
+  if (Array.isArray(old) || !(old instanceof THREE.MeshStandardMaterial) || old.transparent) return;
   if (SKIP.test(`${mesh.name} ${old.name}`)) return;
 
-  let mat;
-  if (old.isMeshPhysicalMaterial) mat = old.clone();
+  let mat: THREE.MeshPhysicalMaterial;
+  if (old instanceof THREE.MeshPhysicalMaterial) mat = old.clone();
   else {
     mat = new THREE.MeshPhysicalMaterial();
     THREE.MeshStandardMaterial.prototype.copy.call(mat, old);
@@ -85,15 +86,25 @@ function addFilm(
   mesh.material = mat;
 }
 
-export default function CarFilmScroll({ lang = "ar", model = "/car.glb", reverse = false }) {
-  const sectionRef = useRef(null);
-  const boxRef = useRef(null);
+export default function CarFilmScroll({
+  lang = "ar",
+  model = "/car.glb",
+  reverse = false,
+}: {
+  lang?: "ar" | "en" | string;
+  model?: string;
+  reverse?: boolean;
+}) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const [percent, setPercent] = useState(0);
   const [status, setStatus] = useState("loading");
-  const t = TEXT[lang] || TEXT.ar;
+  const t = TEXT[lang === "en" ? "en" : "ar"];
 
   useEffect(() => {
     const box = boxRef.current;
+    if (!box) return;
+
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -113,7 +124,7 @@ export default function CarFilmScroll({ lang = "ar", model = "/car.glb", reverse
 
     const baseGeo = new THREE.CylinderGeometry(2.6, 2.75, 0.14, 64);
     const baseMat = new THREE.MeshStandardMaterial({
-      color: 0x111827, // غيّرها لـ 0xf1f5f9 لو عاوزها فاتحة
+      color: 0x111827,
       roughness: 0.35,
       metalness: 0.15,
     });
@@ -132,12 +143,14 @@ export default function CarFilmScroll({ lang = "ar", model = "/car.glb", reverse
     shadowCanvas.width = 256;
     shadowCanvas.height = 256;
     const sCtx = shadowCanvas.getContext("2d");
-    const grad = sCtx.createRadialGradient(128, 128, 20, 128, 128, 128);
-    grad.addColorStop(0, "rgba(0, 0, 0, 0.42)");
-    grad.addColorStop(0.6, "rgba(0, 0, 0, 0.15)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    sCtx.fillStyle = grad;
-    sCtx.fillRect(0, 0, 256, 256);
+    if (sCtx) {
+      const grad = sCtx.createRadialGradient(128, 128, 20, 128, 128, 128);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0.42)");
+      grad.addColorStop(0.6, "rgba(0, 0, 0, 0.15)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, 256, 256);
+    }
 
     const shadowTex = new THREE.CanvasTexture(shadowCanvas);
     const shadowGeo = new THREE.PlaneGeometry(4.6, 2.8);
@@ -173,11 +186,14 @@ export default function CarFilmScroll({ lang = "ar", model = "/car.glb", reverse
     observer.observe(box);
 
     const onScroll = () => {
-      const rect = sectionRef.current.getBoundingClientRect();
+      const section = sectionRef.current;
+      const pin = box.parentElement;
+      if (!section || !pin) return;
+
+      const rect = section.getBoundingClientRect();
       const total = rect.height - window.innerHeight;
       target = THREE.MathUtils.clamp(-rect.top / total, 0, 1);
 
-      const pin = box.parentElement;
       const fixed = rect.top <= 0 && rect.bottom >= window.innerHeight;
       pin.style.position = fixed ? "fixed" : "absolute";
       pin.style.top = !fixed && rect.top <= 0 ? "auto" : "0";
@@ -199,10 +215,10 @@ export default function CarFilmScroll({ lang = "ar", model = "/car.glb", reverse
         const bounds = new THREE.Box3().setFromObject(root);
         const size = bounds.getSize(new THREE.Vector3());
         const center = bounds.getCenter(new THREE.Vector3());
-        const axis = size.x > size.z ? "x" : "z";
+        const axis: "x" | "z" = size.x > size.z ? "x" : "z";
 
         root.traverse((o) => {
-          if (o.isMesh) {
+          if (o instanceof THREE.Mesh) {
             addFilm(o, o.matrixWorld.clone(), progress, axis, bounds.min[axis], size[axis], reverse);
           }
         });
@@ -212,7 +228,6 @@ export default function CarFilmScroll({ lang = "ar", model = "/car.glb", reverse
         root.position.sub(center.multiplyScalar(scale));
         car.add(root);
 
-        // ضبط ارتفاع المنصة أسفل العجل مباشرة بعد التوسيط والـ scale
         car.updateMatrixWorld(true);
         const newBounds = new THREE.Box3().setFromObject(root);
         platform.position.y = newBounds.min.y;
