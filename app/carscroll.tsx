@@ -1,5 +1,4 @@
 "use client";
-// @ts-nocheck
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
@@ -25,8 +24,15 @@ const TEXT = {
 // الأجزاء اللي الفيلم مش بيتركب عليها
 const SKIP = /glass|window|windshield|tire|tyre|wheel|rim|light|lamp|interior|seat|chrome|grill|brake|plate/i;
 
-function addFilm(mesh, carMatrix, progress, axis, min, length, reverse) {
-  const old = mesh.material;
+function addFilm(
+  mesh: THREE.Mesh,
+  carMatrix: THREE.Matrix4,
+  progress: { value: number },
+  axis: "x" | "z",
+  min: number,
+  length: number,
+  reverse: boolean
+) {  const old = mesh.material;
   if (Array.isArray(old) || !old.isMeshStandardMaterial || old.transparent) return;
   if (SKIP.test(`${mesh.name} ${old.name}`)) return;
 
