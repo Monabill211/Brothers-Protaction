@@ -29,8 +29,8 @@ const TEXT = {
   },
 };
 
-export default function ComparisonTable({ lang = "ar" }) {
-  const t = TEXT[lang] || TEXT.ar;
+export default function ComparisonTable({ lang = "ar" }: { lang?: "ar" | "en" | string }) {
+  const t = TEXT[lang === "en" ? "en" : "ar"];
 
   return (
     <section className="cmp" dir={lang === "ar" ? "rtl" : "ltr"}>
