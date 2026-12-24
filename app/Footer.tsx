@@ -175,10 +175,10 @@ export default function Footer() {
 
           {[
             { label: "الرئيسية", id: "/" },
-            { label: "من نحن", id: "about" },
-            { label: "الخدمات", id: "services" },
-            { label: "أعمالنا", id: "gallery" },
-            { label: "تواصل معنا", id: "contact" },
+            { label: "من نحن", id: "/about" },
+            { label: "الخدمات", id: "/services" },
+            { label: "أعمالنا", id: "/gallery" },
+            { label: "تواصل معنا", id: "/contact" },
           ].map((item) => (
             <Link href={item.id} key={item.label}>
               <span

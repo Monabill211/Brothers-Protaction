@@ -21,11 +21,11 @@ export default function Navbar() {
 
   const menuItems = [
     { label: "الرئيسية", id: "/" },
-    { label: "عن الشركة", id: "about" },
-    { label: "خدماتنا", id: "services" },
-    { label: " أعمالنا", id: "gallery" },
-    { label: " تواصل معانا", id: "contact" },
-    { label: "عملائنا", id: "Warrantysection " },
+    { label: "عن الشركة", id: "/about" },
+    { label: "خدماتنا", id: "/services" },
+    { label: " أعمالنا", id: "/gallery" },
+    { label: " تواصل معانا", id: "/contact" },
+    { label: "عملائنا", id: "/Warrantysection " },
   ];
 
   return (
@@ -91,7 +91,7 @@ export default function Navbar() {
                   letterSpacing: "1px",
                 }}
               >
-                PREMIUM PPF & CAR CARE
+                PREMIUM PPF
               </p>
             </div>
           </Link>

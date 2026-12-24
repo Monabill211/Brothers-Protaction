@@ -52,37 +52,83 @@ function addFilm(
     shader.uniforms.uCar = { value: carMatrix };
 
     shader.vertexShader =
-      "uniform mat4 uCar;\nvarying float vAlong;\n" +
+      `uniform mat4 uCar;
+       varying float vAlong;
+       varying vec3 vCarPos;\n` +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-         float a = ((uCar * vec4(position, 1.0)).${axis} - (${min.toFixed(5)})) / ${length.toFixed(5)};
+         vec3 carP = (uCar * vec4(position, 1.0)).xyz;
+         vCarPos = carP;
+         float a = (carP.${axis} - (${min.toFixed(5)})) / ${length.toFixed(5)};
          vAlong = ${reverse ? "a" : "1.0 - a"};`
       );
 
     shader.fragmentShader =
-      "uniform float uProgress;\nvarying float vAlong;\n" +
+      `uniform float uProgress;
+       varying float vAlong;
+       varying vec3 vCarPos;
+
+       float f_hash(vec3 p) {
+         p = fract(p * 0.3183099 + 0.1);
+         p *= 17.0;
+         return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+       }
+
+       float f_noise(vec3 x) {
+         vec3 i = floor(x);
+         vec3 f = fract(x);
+         f = f * f * (3.0 - 2.0 * f);
+         return mix(
+           mix(mix(f_hash(i + vec3(0,0,0)), f_hash(i + vec3(1,0,0)), f.x),
+               mix(f_hash(i + vec3(0,1,0)), f_hash(i + vec3(1,1,0)), f.x), f.y),
+           mix(mix(f_hash(i + vec3(0,0,1)), f_hash(i + vec3(1,0,1)), f.x),
+               mix(f_hash(i + vec3(0,1,1)), f_hash(i + vec3(1,1,1)), f.x), f.y),
+           f.z
+         );
+       }\n` +
       shader.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+           float f_edge = uProgress * 1.1 - 0.05;
+           float f_film = 1.0 - smoothstep(f_edge - 0.01, f_edge + 0.01, vAlong);
+           float f_dirty = 1.0 - f_film;
+
+           // 1. بقع تراب ووساخة
+           float n1 = f_noise(vCarPos * 3.5);
+           float n2 = f_noise(vCarPos * 10.0);
+           float f_dirt = smoothstep(0.38, 0.78, n1 * 0.7 + n2 * 0.3);
+           vec3 dirtColor = vec3(0.32, 0.27, 0.22);
+           diffuseColor.rgb = mix(diffuseColor.rgb, dirtColor, f_dirt * 0.65 * f_dirty);
+
+           // 2. خدوش رفيعة باتجاهات مختلفة
+           vec3 s1Pos = vec3(vCarPos.x * 2.5, vCarPos.y * 45.0 + vCarPos.z * 18.0, vCarPos.z * 2.5);
+           vec3 s2Pos = vec3(vCarPos.x * 40.0 - vCarPos.y * 15.0, vCarPos.y * 3.0, vCarPos.z * 35.0);
+           float s1 = smoothstep(0.84, 0.92, f_noise(s1Pos));
+           float s2 = smoothstep(0.86, 0.93, f_noise(s2Pos));
+           float f_scratch = clamp(s1 + s2, 0.0, 1.0);
+           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.82, 0.85), f_scratch * 0.75 * f_dirty);`
+        )
         .replace(
           "#include <roughnessmap_fragment>",
           `#include <roughnessmap_fragment>
-           float edge = uProgress * 1.1 - 0.05;
-           float film = 1.0 - smoothstep(edge - 0.01, edge + 0.01, vAlong);
-           roughnessFactor = mix(0.6, 0.12, film);`
+           float dirtyRough = mix(0.65, 0.95, clamp(f_dirt + f_scratch, 0.0, 1.0));
+           roughnessFactor = mix(dirtyRough, 0.1, f_film);`
         )
         .replace(
           "#include <lights_physical_fragment>",
           `#include <lights_physical_fragment>
-           material.clearcoat *= film;`
+           material.clearcoat *= f_film;`
         )
         .replace(
           "#include <emissivemap_fragment>",
           `#include <emissivemap_fragment>
-           float line = 1.0 - smoothstep(0.0, 0.018, abs(vAlong - edge));
-           totalEmissiveRadiance += vec3(1.0, 0.0, 0.03) * line * 2.0;`
+           float f_line = 1.0 - smoothstep(0.0, 0.018, abs(vAlong - f_edge));
+           totalEmissiveRadiance += vec3(1.0, 0.0, 0.03) * f_line * 2.0;`
         );
   };
-  mat.customProgramCacheKey = () => `film-${axis}-${min}-${length}-${reverse}`;
+  mat.customProgramCacheKey = () => `film-dirty-${axis}-${min}-${length}-${reverse}`;
   mesh.material = mat;
 }
 
@@ -241,7 +287,7 @@ export default function CarFilmScroll({
     let last = -1;
     const render = () => {
       progress.value += (target - progress.value) * 0.1;
-      car.rotation.y = -0.6 - progress.value * Math.PI * 2;
+      car.rotation.y = -0.6 - progress.value * Math.PI * 1.5;
       const p = Math.round(progress.value * 100);
       if (p !== last) setPercent((last = p));
       renderer.render(scene, camera);
@@ -290,8 +336,7 @@ export default function CarFilmScroll({
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap');
-.cfs { position: relative; height: 500vh; background: #fff; color: #111827; font-family: 'Cairo', sans-serif; }
-.cfs-sticky { position: absolute; z-index: 5; top: 0; left: 0; width: 100%; background: #fff; height: 100vh; height: 100svh; display: flex; flex-direction: column; align-items: center; padding: 88px 16px 32px; box-sizing: border-box; overflow: hidden; }
+.cfs { position: relative; height: 350vh; background: #fff; color: #111827; font-family: 'Cairo', sans-serif; }.cfs-sticky { position: absolute; z-index: 5; top: 0; left: 0; width: 100%; background: #fff; height: 100vh; height: 100svh; display: flex; flex-direction: column; align-items: center; padding: 88px 16px 32px; box-sizing: border-box; overflow: hidden; }
 .cfs h2 { margin: 0; font-size: clamp(22px, 4vw, 40px); font-weight: 900; text-align: center; }
 .cfs-canvas { flex: 1; width: 100%; max-width: 1200px; min-height: 0; overflow: hidden; }
 .cfs-canvas canvas { display: block; }
